@@ -1,0 +1,1080 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intelligent Deadlock Detection and Recovery</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 25px;
+}
+
+.container {
+    max-width: 1250px;
+    margin: auto;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+}
+
+header h1 {
+    margin-bottom: 10px;
+}
+
+header p {
+    color: #cbd5e1;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.stat, .panel {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #0000000d;
+}
+
+.stat h3 {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.stat p {
+    font-size: 25px;
+    font-weight: bold;
+    color: #1d4ed8;
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.panel h2 {
+    font-size: 19px;
+    margin-bottom: 16px;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 13px 0 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+button {
+    border: none;
+    padding: 11px 15px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.primary {
+    background: #2563eb;
+    color: white;
+    width: 100%;
+}
+
+.success-btn {
+    background: #0f766e;
+    color: white;
+}
+
+.danger-btn {
+    background: #dc2626;
+    color: white;
+}
+
+.secondary {
+    background: #475569;
+    color: white;
+}
+
+.small-btn {
+    padding: 7px 10px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.status {
+    padding: 14px;
+    border-radius: 8px;
+    margin-top: 15px;
+    font-weight: bold;
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.status.safe {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status.deadlocked {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status.waiting {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.message {
+    padding: 11px;
+    border-radius: 7px;
+    margin-top: 12px;
+    display: none;
+    font-size: 14px;
+}
+
+.message.show {
+    display: block;
+}
+
+.message.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.message.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+th, td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 9px;
+    text-align: center;
+}
+
+th {
+    background: #f8fafc;
+    color: #334155;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge.safe {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge.waiting {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge.deadlocked {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge.completed {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+.graph {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: 15px;
+}
+
+.process-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 15px;
+    background: #f8fafc;
+}
+
+.process-card h3 {
+    margin-bottom: 10px;
+    color: #1d4ed8;
+}
+
+.process-card p {
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.log {
+    max-height: 230px;
+    overflow-y: auto;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.log p {
+    padding: 7px 0;
+    border-bottom: 1px solid #334155;
+}
+
+.info {
+    background: #eff6ff;
+    color: #1e40af;
+    padding: 14px;
+    border-radius: 8px;
+    line-height: 1.6;
+    font-size: 14px;
+    margin-top: 14px;
+}
+
+@media(max-width: 800px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .main {
+        grid-template-columns: 1fr;
+    }
+
+    .full {
+        grid-column: auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>Intelligent Deadlock Detection and Recovery Simulator</h1>
+    <p>Manage processes, allocate resources, detect deadlocks and recover the system.</p>
+</header>
+
+<!-- Statistics -->
+<section class="stats">
+
+    <div class="stat">
+        <h3>Total Processes</h3>
+        <p id="processCount">3</p>
+    </div>
+
+    <div class="stat">
+        <h3>Total Resources</h3>
+        <p id="resourceCount">3</p>
+    </div>
+
+    <div class="stat">
+        <h3>Available Units</h3>
+        <p id="availableCount">0</p>
+    </div>
+
+    <div class="stat">
+        <h3>Deadlocked Processes</h3>
+        <p id="deadlockCount">3</p>
+    </div>
+
+</section>
+
+<div class="main">
+
+    <!-- Add Process -->
+    <section class="panel">
+        <h2>Add Process</h2>
+
+        <label>Process Name</label>
+        <input type="text" id="processName" placeholder="Example: P4">
+
+        <button class="primary" onclick="addProcess()">
+            Add Process
+        </button>
+
+        <div id="processMessage" class="message"></div>
+    </section>
+
+    <!-- Add Resource -->
+    <section class="panel">
+        <h2>Add Resource</h2>
+
+        <label>Resource Name</label>
+        <input type="text" id="resourceName" placeholder="Example: R4">
+
+        <label>Total Instances</label>
+        <input type="number" id="resourceUnits" min="1" placeholder="Example: 2">
+
+        <button class="primary" onclick="addResource()">
+            Add Resource
+        </button>
+
+        <div id="resourceMessage" class="message"></div>
+    </section>
+
+    <!-- Allocate Resource -->
+    <section class="panel">
+        <h2>Allocate Resource</h2>
+
+        <label>Select Process</label>
+        <select id="allocateProcess"></select>
+
+        <label>Select Resource</label>
+        <select id="allocateResource"></select>
+
+        <label>Number of Instances</label>
+        <input type="number" id="allocateUnits" min="1" value="1">
+
+        <button class="primary" onclick="allocateResource()">
+            Allocate Resource
+        </button>
+
+        <div id="allocateMessage" class="message"></div>
+    </section>
+
+    <!-- Request Resource -->
+    <section class="panel">
+        <h2>Request Resource</h2>
+
+        <label>Select Process</label>
+        <select id="requestProcess"></select>
+
+        <label>Select Resource</label>
+        <select id="requestResource"></select>
+
+        <label>Number of Instances</label>
+        <input type="number" id="requestUnits" min="1" value="1">
+
+        <button class="primary" onclick="requestResource()">
+            Submit Request
+        </button>
+
+        <div id="requestMessage" class="message"></div>
+    </section>
+
+    <!-- System Status -->
+    <section class="panel full">
+        <h2>System Status</h2>
+
+        <div id="systemStatus" class="status deadlocked">
+            Deadlock detected in the system.
+        </div>
+
+        <button class="success-btn" onclick="detectDeadlock()">
+            Detect Deadlock
+        </button>
+
+        <button class="danger-btn" onclick="recoverDeadlock()">
+            Recover Deadlock
+        </button>
+
+        <button class="secondary" onclick="resetSystem()">
+            Reset Simulator
+        </button>
+    </section>
+
+    <!-- Resource Table -->
+    <section class="panel full">
+        <h2>Resource Information</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Resource</th>
+                        <th>Total Instances</th>
+                        <th>Allocated</th>
+                        <th>Available</th>
+                    </tr>
+                </thead>
+
+                <tbody id="resourceTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Allocation Table -->
+    <section class="panel full">
+        <h2>Process Allocation and Request Table</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead id="matrixHead"></thead>
+                <tbody id="matrixBody"></tbody>
+            </table>
+        </div>
+
+        <div class="info">
+            <strong>Allocation:</strong> Resources currently held by a process.<br>
+            <strong>Request:</strong> Additional resources currently requested by a process.
+        </div>
+    </section>
+
+    <!-- Process Graph -->
+    <section class="panel full">
+        <h2>Process Resource Visualization</h2>
+        <div id="processGraph" class="graph"></div>
+    </section>
+
+    <!-- Log -->
+    <section class="panel full">
+        <h2>System Activity Log</h2>
+        <div id="activityLog" class="log"></div>
+    </section>
+
+</div>
+</div>
+
+<script>
+
+// Initial system data
+let resources = [
+    { name: "R1", total: 1 },
+    { name: "R2", total: 1 },
+    { name: "R3", total: 1 }
+];
+
+let processes = [
+    {
+        name: "P1",
+        allocation: [1, 0, 0],
+        request: [0, 1, 0],
+        active: true
+    },
+    {
+        name: "P2",
+        allocation: [0, 1, 0],
+        request: [0, 0, 1],
+        active: true
+    },
+    {
+        name: "P3",
+        allocation: [0, 0, 1],
+        request: [1, 0, 0],
+        active: true
+    }
+];
+
+let deadlocked = [];
+let lastDetection = false;
+let logs = [];
+
+function logActivity(message) {
+    const time = new Date().toLocaleTimeString();
+
+    logs.unshift(time + " - " + message);
+
+    displayLog();
+}
+
+function displayLog() {
+    const box = document.getElementById("activityLog");
+
+    box.innerHTML = "";
+
+    if (logs.length === 0) {
+        box.textContent = "No activity yet.";
+        return;
+    }
+
+    logs.forEach(item => {
+        const p = document.createElement("p");
+        p.textContent = item;
+        box.appendChild(p);
+    });
+}
+
+function showMessage(id, message, type) {
+    const box = document.getElementById(id);
+
+    box.textContent = message;
+    box.className = "message show " + type;
+}
+
+function getAllocated(resourceIndex) {
+    return processes.reduce((sum, process) => {
+        return sum + (process.active ? process.allocation[resourceIndex] : 0);
+    }, 0);
+}
+
+function getAvailable(resourceIndex) {
+    return resources[resourceIndex].total - getAllocated(resourceIndex);
+}
+
+function getAvailableArray() {
+    return resources.map((resource, index) => getAvailable(index));
+}
+
+function addProcess() {
+    const name = document.getElementById("processName").value.trim();
+
+    if (!name) {
+        showMessage("processMessage", "Enter a process name.", "error");
+        return;
+    }
+
+    if (processes.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        showMessage("processMessage", "Process already exists.", "error");
+        return;
+    }
+
+    processes.push({
+        name: name,
+        allocation: resources.map(() => 0),
+        request: resources.map(() => 0),
+        active: true
+    });
+
+    document.getElementById("processName").value = "";
+
+    lastDetection = false;
+
+    logActivity(name + " added to the system.");
+
+    showMessage("processMessage", "Process added successfully.", "success");
+
+    updateDisplay();
+}
+
+function addResource() {
+    const name = document.getElementById("resourceName").value.trim();
+    const units = Number(document.getElementById("resourceUnits").value);
+
+    if (!name || !Number.isInteger(units) || units < 1) {
+        showMessage("resourceMessage", "Enter a valid resource name and positive instance count.", "error");
+        return;
+    }
+
+    if (resources.some(r => r.name.toLowerCase() === name.toLowerCase())) {
+        showMessage("resourceMessage", "Resource already exists.", "error");
+        return;
+    }
+
+    resources.push({
+        name: name,
+        total: units
+    });
+
+    processes.forEach(process => {
+        process.allocation.push(0);
+        process.request.push(0);
+    });
+
+    document.getElementById("resourceName").value = "";
+    document.getElementById("resourceUnits").value = "";
+
+    lastDetection = false;
+
+    logActivity(name + " added with " + units + " instances.");
+
+    showMessage("resourceMessage", "Resource added successfully.", "success");
+
+    updateDisplay();
+}
+
+function allocateResource() {
+    const pIndex = Number(document.getElementById("allocateProcess").value);
+    const rIndex = Number(document.getElementById("allocateResource").value);
+    const units = Number(document.getElementById("allocateUnits").value);
+
+    const process = processes[pIndex];
+
+    if (!process || !process.active || !Number.isInteger(units) || units < 1) {
+        showMessage("allocateMessage", "Select an active process and valid number of instances.", "error");
+        return;
+    }
+
+    if (getAvailable(rIndex) < units) {
+        showMessage("allocateMessage", "Not enough available resource instances.", "error");
+        return;
+    }
+
+    process.allocation[rIndex] += units;
+
+    lastDetection = false;
+
+    logActivity(units + " instance(s) of " + resources[rIndex].name +
+        " allocated to " + process.name + ".");
+
+    showMessage("allocateMessage", "Resource allocated successfully.", "success");
+
+    updateDisplay();
+}
+
+function requestResource() {
+    const pIndex = Number(document.getElementById("requestProcess").value);
+    const rIndex = Number(document.getElementById("requestResource").value);
+    const units = Number(document.getElementById("requestUnits").value);
+
+    const process = processes[pIndex];
+
+    if (!process || !process.active || !Number.isInteger(units) || units < 1) {
+        showMessage("requestMessage", "Select an active process and valid number of instances.", "error");
+        return;
+    }
+
+    const alreadyRequested = process.request[rIndex];
+    const held = process.allocation[rIndex];
+
+    if (held + alreadyRequested + units > resources[rIndex].total) {
+        showMessage("requestMessage", "Request exceeds the resource's total instances.", "error");
+        return;
+    }
+
+    if (getAvailable(rIndex) >= units && alreadyRequested === 0) {
+        process.allocation[rIndex] += units;
+
+        logActivity(process.name + " received " + units +
+            " instance(s) of " + resources[rIndex].name + ".");
+        
+        showMessage("requestMessage", "Request granted immediately.", "success");
+    } else {
+        process.request[rIndex] += units;
+
+        logActivity(process.name + " is waiting for " + units +
+            " instance(s) of " + resources[rIndex].name + ".");
+
+        showMessage("requestMessage", "Request is pending. Run deadlock detection.", "success");
+    }
+
+    lastDetection = false;
+
+    updateDisplay();
+}
+
+// DEADLOCK DETECTION ALGORITHM
+function detectDeadlock() {
+
+    let work = getAvailableArray();
+
+    let finish = processes.map(process => {
+        if (!process.active) return true;
+
+        const hasAllocation = process.allocation.some(value => value > 0);
+
+        return !hasAllocation;
+    });
+
+    let changed = true;
+
+    while (changed) {
+        changed = false;
+
+        for (let i = 0; i < processes.length; i++) {
+
+            if (!processes[i].active || finish[i]) {
+                continue;
+            }
+
+            let canFinish = true;
+
+            for (let j = 0; j < resources.length; j++) {
+                if (processes[i].request[j] > work[j]) {
+                    canFinish = false;
+                    break;
+                }
+            }
+
+            if (canFinish) {
+
+                for (let j = 0; j < resources.length; j++) {
+                    work[j] += processes[i].allocation[j];
+                }
+
+                finish[i] = true;
+                changed = true;
+            }
+        }
+    }
+
+    deadlocked = [];
+
+    for (let i = 0; i < processes.length; i++) {
+        if (processes[i].active && !finish[i]) {
+            deadlocked.push(processes[i].name);
+        }
+    }
+
+    lastDetection = true;
+
+    if (deadlocked.length > 0) {
+
+        document.getElementById("systemStatus").className = "status deadlocked";
+
+        document.getElementById("systemStatus").textContent =
+            "Deadlock detected! Affected processes: " + deadlocked.join(", ");
+
+        logActivity("Deadlock detected: " + deadlocked.join(", "));
+
+    } else {
+
+        document.getElementById("systemStatus").className = "status safe";
+
+        document.getElementById("systemStatus").textContent =
+            "No deadlock detected. All active processes can finish.";
+
+        logActivity("Detection completed. No deadlock found.");
+    }
+
+    updateDisplay();
+}
+
+// RELEASE PENDING REQUESTS WHEN RESOURCES BECOME AVAILABLE
+function grantPendingRequests() {
+    let changed = true;
+
+    while (changed) {
+        changed = false;
+
+        for (const process of processes) {
+            if (!process.active) continue;
+
+            for (let j = 0; j < resources.length; j++) {
+
+                const requested = process.request[j];
+
+                if (requested > 0 && getAvailable(j) >= requested) {
+
+                    process.allocation[j] += requested;
+                    process.request[j] = 0;
+
+                    logActivity("Pending request of " + process.name +
+                        " for " + resources[j].name + " granted.");
+
+                    changed = true;
+                }
+            }
+        }
+    }
+}
+
+// DEADLOCK RECOVERY
+function recoverDeadlock() {
+
+    if (!lastDetection) {
+        detectDeadlock();
+    }
+
+    if (deadlocked.length === 0) {
+        alert("No deadlock exists. Recovery is not required.");
+        return;
+    }
+
+    const selected = prompt(
+        "Enter the process to terminate:\n" + deadlocked.join(", ")
+    );
+
+    if (!selected) return;
+
+    const process = processes.find(p =>
+        p.name.toLowerCase() === selected.trim().toLowerCase()
+    );
+
+    if (!process || !deadlocked.includes(process.name)) {
+        alert("Enter a valid process from the deadlocked list.");
+        return;
+    }
+
+    const released = process.allocation.reduce((sum, value) => sum + value, 0);
+
+    process.allocation = resources.map(() => 0);
+    process.request = resources.map(() => 0);
+    process.active = false;
+
+    logActivity(process.name + " terminated. " +
+        released + " resource instance(s) released.");
+
+    grantPendingRequests();
+
+    deadlocked = [];
+    lastDetection = false;
+
+    detectDeadlock();
+
+    logActivity("Recovery operation completed.");
+
+    updateDisplay();
+}
+
+function resetSystem() {
+    if (!confirm("Reset all processes and resources to the original example?")) {
+        return;
+    }
+
+    resources = [
+        { name: "R1", total: 1 },
+        { name: "R2", total: 1 },
+        { name: "R3", total: 1 }
+    ];
+
+    processes = [
+        {
+            name: "P1",
+            allocation: [1, 0, 0],
+            request: [0, 1, 0],
+            active: true
+        },
+        {
+            name: "P2",
+            allocation: [0, 1, 0],
+            request: [0, 0, 1],
+            active: true
+        },
+        {
+            name: "P3",
+            allocation: [0, 0, 1],
+            request: [1, 0, 0],
+            active: true
+        }
+    ];
+
+    deadlocked = [];
+    lastDetection = false;
+    logs = [];
+
+    logActivity("Simulator reset to the original deadlock example.");
+
+    updateDisplay();
+    detectDeadlock();
+}
+
+// UPDATE ALL DISPLAY ELEMENTS
+function updateDisplay() {
+
+    const activeProcesses = processes.filter(p => p.active);
+
+    document.getElementById("processCount").textContent =
+        activeProcesses.length;
+
+    document.getElementById("resourceCount").textContent =
+        resources.length;
+
+    document.getElementById("availableCount").textContent =
+        getAvailableArray().reduce((sum, value) => sum + value, 0);
+
+    document.getElementById("deadlockCount").textContent =
+        deadlocked.length;
+
+    displayDropdowns();
+    displayResourceTable();
+    displayMatrix();
+    displayGraph();
+
+    if (!lastDetection) {
+        document.getElementById("systemStatus").className = "status waiting";
+        document.getElementById("systemStatus").textContent =
+            "System updated. Run Detect Deadlock to check the current state.";
+    }
+}
+
+function displayDropdowns() {
+
+    const activeProcesses = processes
+        .map((p, index) => ({ ...p, index }))
+        .filter(p => p.active);
+
+    const processOptions = activeProcesses.map(p =>
+        `<option value="${p.index}">${p.name}</option>`
+    ).join("");
+
+    const resourceOptions = resources.map((r, index) =>
+        `<option value="${index}">${r.name}</option>`
+    ).join("");
+
+    document.getElementById("allocateProcess").innerHTML = processOptions;
+    document.getElementById("requestProcess").innerHTML = processOptions;
+
+    document.getElementById("allocateResource").innerHTML = resourceOptions;
+    document.getElementById("requestResource").innerHTML = resourceOptions;
+}
+
+function displayResourceTable() {
+
+    const table = document.getElementById("resourceTable");
+
+    table.innerHTML = "";
+
+    resources.forEach((resource, index) => {
+
+        const allocated = getAllocated(index);
+        const available = getAvailable(index);
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${resource.name}</td>
+            <td>${resource.total}</td>
+            <td>${allocated}</td>
+            <td>${available}</td>
+        `;
+
+        table.appendChild(row);
+    });
+}
+
+function displayMatrix() {
+
+    const head = document.getElementById("matrixHead");
+    const body = document.getElementById("matrixBody");
+
+    head.innerHTML = "";
+    body.innerHTML = "";
+
+    const headerRow = document.createElement("tr");
+
+    let headings = "<th>Process</th>";
+
+    resources.forEach(resource => {
+        headings += `<th>${resource.name} Allocation</th>`;
+    });
+
+    resources.forEach(resource => {
+        headings += `<th>${resource.name} Request</th>`;
+    });
+
+    headings += "<th>Status</th>";
+
+    headerRow.innerHTML = headings;
+    head.appendChild(headerRow);
+
+    processes.forEach((process, index) => {
+
+        const row = document.createElement("tr");
+
+        let html = `<td><strong>${process.name}</strong></td>`;
+
+        process.allocation.forEach(value => {
+            html += `<td>${value}</td>`;
+        });
+
+        process.request.forEach(value => {
+            html += `<td>${value}</td>`;
+        });
+
+        let status = "Active";
+        let className = "waiting";
+
+        if (!process.active) {
+            status = "Terminated";
+            className = "completed";
+        } else if (deadlocked.includes(process.name)) {
+            status = "Deadlocked";
+            className = "deadlocked";
+        } else if (lastDetection) {
+            status = "Can Finish";
+            className = "safe";
+        }
+
+        html += `<td><span class="badge ${className}">${status}</span></td>`;
+
+        row.innerHTML = html;
+        body.appendChild(row);
+    });
+}
+
+function displayGraph() {
+
+    const graph = document.getElementById("processGraph");
+
+    graph.innerHTML = "";
+
+    processes.forEach(process => {
+
+        const card = document.createElement("div");
+        card.className = "process-card";
+
+        let allocationText = "";
+        let requestText = "";
+
+        resources.forEach((resource, index) => {
+            if (process.allocation[index] > 0) {
+                allocationText += resource.name + ": " +
+                    process.allocation[index] + "  ";
+            }
+
+            if (process.request[index] > 0) {
+                requestText += resource.name + ": " +
+                    process.request[index] + "  ";
+            }
+        });
+
+        let state = "Active";
+
+        if (!process.active) {
+            state = "Terminated";
+        } else if (deadlocked.includes(process.name)) {
+            state = "Deadlocked";
+        }
+
+        card.innerHTML = `
+            <h3>${process.name}</h3>
+            <p><strong>Allocated:</strong> ${allocationText || "None"}</p>
+            <p><strong>Requested:</strong> ${requestText || "None"}</p>
+            <p><strong>Status:</strong> ${state}</p>
+        `;
+
+        graph.appendChild(card);
+    });
+}
+
+// Start simulator
+updateDisplay();
+detectDeadlock();
+
+</script>
+
+</body>
+</html>
