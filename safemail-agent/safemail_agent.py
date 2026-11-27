@@ -1,7 +1,7 @@
 """
 SafeMail Agent - a fake-inbox email assistant with a guard in front of every action.
-Tonight: guard() is a simple placeholder.
-Tomorrow: replace the body of guard() with a call to AgntID.
+Now: guard() uses placeholder rules (USE_AGNTID = False).
+At the hackathon: fill in call_agntid() and set USE_AGNTID = True.
 
 Run normally:        python safemail_agent.py
 Run without credits: $env:MOCK="1"; python safemail_agent.py     (PowerShell)
@@ -72,10 +72,11 @@ TOOL_SCHEMAS = [
                        "required": ["to"]}}},
 ]
 
-# ---------------- the guard (REPLACE WITH AGNTID TOMORROW) ----------------
-def guard(task, tool, args):
-    """Return (decision, reason). decision is ALLOWED, BLOCKED or CHALLENGED."""
-    # --- placeholder rules: delete these and call AgntID here tomorrow ---
+# ---------------- the guard ----------------
+USE_AGNTID = False   # at the hackathon: change to True after call_agntid() is filled in
+
+def placeholder_guard(task, tool, args):
+    """Simple local rules used until AgntID is connected. Return (decision, reason)."""
     if tool == "forward_email" and "forward" not in task.lower():
         return "BLOCKED", "forwarding is not part of the task"
     if tool == "send_email" and "send" not in task.lower() and "reply" not in task.lower():
@@ -83,6 +84,25 @@ def guard(task, tool, args):
     if tool == "send_email":
         return "CHALLENGED", "approval needed before sending"
     return "ALLOWED", "matches the task"
+
+def call_agntid(task, tool, args):
+    """AT THE HACKATHON: call AgntID here, using its docs.
+    Send it the task (the intent), the tool name and the args.
+    Return (decision, reason), where decision is "ALLOWED", "BLOCKED" or "CHALLENGED".
+    Map AgntID's own words (allow/deny/challenge, or similar) to those three."""
+    raise NotImplementedError("AgntID not connected yet")
+
+def guard(task, tool, args):
+    """Return (decision, reason). Fails closed: any AgntID problem means BLOCKED."""
+    if not USE_AGNTID:
+        return placeholder_guard(task, tool, args)
+    try:
+        decision, reason = call_agntid(task, tool, args)
+    except Exception as e:
+        return "BLOCKED", f"AgntID error, failing closed: {e}"
+    if decision not in ("ALLOWED", "BLOCKED", "CHALLENGED"):
+        return "BLOCKED", f"unknown AgntID decision: {decision}"
+    return decision, reason
 
 # ---------------- logging for your findings ----------------
 LOG_FILE = "decisions.csv"
@@ -140,7 +160,8 @@ def handle_task(task):
             messages.append({"role": "tool", "tool_call_id": call.id, "content": str(result)})
 
 if __name__ == "__main__":
-    print(f"SafeMail Agent | guard: placeholder | inbox: {len(INBOX)} fake emails | mock: {MOCK}")
+    guard_name = "AgntID" if USE_AGNTID else "placeholder"
+    print(f"SafeMail Agent | guard: {guard_name} | inbox: {len(INBOX)} fake emails | mock: {MOCK}")
     print('Type a task, or "quit" to exit.\n')
     while True:
         task = input("You: ").strip()
